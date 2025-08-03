@@ -8,5 +8,6 @@ namespace LaboratorioRestApi.Repository.IRepository
         Task<Emprestimo?> AtualizarAsync(int id, Emprestimo emprestimo);
         Task<IEnumerable<Emprestimo>> BuscarAbertosPorLivroAsync(int livroId);
         Task<Emprestimo?> FecharEmprestimoAsync(int id);
+        Task<IEnumerable<Emprestimo>> BuscarTodosAsync();
     }
 }

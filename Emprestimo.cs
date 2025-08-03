@@ -16,5 +16,7 @@ namespace LaboratorioRestApi
         public DateTime? DataDevolucao { get; set; }
 
         public bool Entregue { get; set; }
+
+        public decimal ValorMulta { get; set; }
     }
 }

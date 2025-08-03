@@ -43,7 +43,9 @@ namespace LaboratorioRestApi
                     Id = l.Id,
                     Titulo = l.Titulo,
                     NomeAutor = l.Autor.PrimeiroNome + " " + l.Autor.UltimoNome,
-                    AutorId = l.AutorId
+                    AutorId = l.AutorId,
+                    EmprestimoId = l.EmprestimoId ?? 0,
+                    Disponivel = l.Disponivel
                 });
             });
 
@@ -77,6 +79,78 @@ namespace LaboratorioRestApi
                     NomeAutor = novoLivro.Autor.PrimeiroNome + " " + novoLivro.Autor.UltimoNome,
                     AutorId = novoLivro.AutorId
                 });
+            });
+
+            app.MapGet("/emprestimos", async (EmprestimoRepository repo) =>
+            {
+                var emprestimos = await repo.BuscarTodosAsync();
+                var emprestimosDto = emprestimos.Select(e => new EmprestimoDTO
+                {
+                    Id = e.Id,
+                    LivroId = e.LivroId,
+                    NomeLivro = e.Livro?.Titulo,
+                    DataRetirada = e.DataRetirada,
+                    DataDevolucao = e.DataDevolucao,
+                    Entregue = e.Entregue,
+                    ValorMulta = e.ValorMulta
+                });
+                return Results.Ok(emprestimosDto);
+            });
+
+            app.MapPost("/emprestimos", async (Emprestimo emprestimo, EmprestimoRepository repo) =>
+            {
+                if (emprestimo.LivroId <= 0) return Results.BadRequest("LivroId inválido.");
+                var novoEmprestimo = await repo.AdicionarAsync(emprestimo);
+                if (novoEmprestimo == null) return Results.BadRequest("Livro não disponível.");
+
+                return Results.Created($"/emprestimos/{novoEmprestimo.Id}", novoEmprestimo);
+            });
+
+            app.MapGet("/emprestimos/{id}", async (int id, EmprestimoRepository repo) =>
+            {
+                var emprestimo = await repo.BuscarPorIdAsync(id);
+                if (emprestimo == null) return Results.NotFound();
+                return Results.Ok(emprestimo);
+            });
+
+            app.MapGet("/emprestimos/livro/{livroId}", async (int livroId, EmprestimoRepository repo) =>
+            {
+                var emprestimos = await repo.BuscarAbertosPorLivroAsync(livroId);
+                if (emprestimos == null || !emprestimos.Any()) return Results.NotFound();
+                return Results.Ok(emprestimos);
+            });
+
+            app.MapPut("/emprestimos/{id}", async (int id, Emprestimo emprestimo, EmprestimoRepository repo) =>
+            {
+                var updatedEmprestimo = await repo.AtualizarAsync(id, emprestimo);
+                if (updatedEmprestimo == null) return Results.NotFound();
+                return Results.Ok(updatedEmprestimo);
+            });
+
+            app.MapPut("/emprestimos/fechar/{id}/{dataDevolucao}", async (int id, string dataDevolucao, EmprestimoRepository repo) =>
+            {
+                var emprestimo = await repo.BuscarPorIdAsync(id);
+                if (emprestimo == null) return Results.NotFound();
+                if (emprestimo.Entregue) return Results.BadRequest("Empréstimo já fechado.");
+                
+                if (!DateTime.TryParse(dataDevolucao, out var data))
+                {
+                    return Results.BadRequest("Data de devolução inválida.");
+                }
+
+                if (data < DateTime.Now)
+                {
+                    return Results.BadRequest("Data de devolução não pode ser no passado.");
+                }
+
+                if (data > emprestimo.DataDevolucao)
+                {
+                    emprestimo.ValorMulta = (data - emprestimo.DataDevolucao.Value).Days * 1.0m;
+                }
+                
+                var emprestimoFechado = await repo.FecharEmprestimoAsync(id);
+                if (emprestimoFechado == null) return Results.NotFound();
+                return Results.Ok(emprestimoFechado);
             });
 
 

@@ -12,6 +12,12 @@ namespace LaboratorioRestApi.Repositories
             _context = context;
         }
 
+        public async Task<IEnumerable<Emprestimo>> BuscarTodosAsync()
+        {
+            return await _context.Emprestimos
+                .Include(e => e.Livro)
+                .ToListAsync();
+        }
 
         public async Task<Emprestimo> NovoEmprestimoAsync(int livroId)
         {
