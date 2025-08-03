@@ -21,6 +21,7 @@ namespace LaboratorioRestApi.Repositories
                 DataRetirada = DateTime.Now,
                 DataDevolucao = DateTime.Now.AddDays(7), // 7 dias para devoluçao
                 Entregue = false
+
             };
 
             return await AdicionarAsync(emprestimo);
@@ -46,6 +47,8 @@ namespace LaboratorioRestApi.Repositories
             {
                 return null; // not found
             }
+
+            livro.EmprestimoId = emprestimo.Id;
 
             await _context.SaveChangesAsync();
             return emprestimo;
@@ -86,6 +89,7 @@ namespace LaboratorioRestApi.Repositories
         {
             var emprestimo = await _context.Emprestimos.FindAsync(id);
             if (emprestimo == null) return null;
+            
 
             emprestimo.Entregue = true;
             emprestimo.DataDevolucao = DateTime.Now;
@@ -95,6 +99,7 @@ namespace LaboratorioRestApi.Repositories
             if (livro != null)
             {
                 livro.Disponivel = true;
+                livro.EmprestimoId = null; // limpa o id do emprestimo
                 _context.Entry(livro).State = EntityState.Modified;
             }
 
