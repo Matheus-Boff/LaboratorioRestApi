@@ -58,7 +58,9 @@ namespace LaboratorioRestApi
                     Id = livro.Id,
                     Titulo = livro.Titulo,
                     NomeAutor = livro.Autor.PrimeiroNome + " " + livro.Autor.UltimoNome,
-                    AutorId = livro.AutorId
+                    AutorId = livro.AutorId,
+                    EmprestimoId = livro.EmprestimoId ?? 0,
+                    Disponivel = livro.Disponivel
                 }));
             });
 
@@ -88,7 +90,7 @@ namespace LaboratorioRestApi
                 {
                     Id = e.Id,
                     LivroId = e.LivroId,
-                    NomeLivro = e.Livro?.Titulo,
+                    NomeLivro = e.Livro.Titulo,
                     DataRetirada = e.DataRetirada,
                     DataDevolucao = e.DataDevolucao,
                     Entregue = e.Entregue,
@@ -97,13 +99,28 @@ namespace LaboratorioRestApi
                 return Results.Ok(emprestimosDto);
             });
 
-            app.MapPost("/emprestimos", async (Emprestimo emprestimo, EmprestimoRepository repo) =>
+            app.MapPost("/emprestimos/{id}", async (int id, EmprestimoRepository repo, LivroRepository LivroRepo) =>
             {
-                if (emprestimo.LivroId <= 0) return Results.BadRequest("LivroId inválido.");
-                var novoEmprestimo = await repo.AdicionarAsync(emprestimo);
+                if (id <= 0) return Results.BadRequest("Id do livro inválido.");
+                var livro = await LivroRepo.BuscarPorIdAsync(id);
+                if (livro == null) return Results.NotFound("Livro não encontrado.");
+                if (!livro.Disponivel) return Results.BadRequest("Livro não disponível.");
+
+                var novoEmprestimo = await repo.NovoEmprestimoAsync(id);
                 if (novoEmprestimo == null) return Results.BadRequest("Livro não disponível.");
 
-                return Results.Created($"/emprestimos/{novoEmprestimo.Id}", novoEmprestimo);
+                var dto = new EmprestimoDTO
+                {
+                    Id = novoEmprestimo.Id,
+                    LivroId = novoEmprestimo.LivroId,
+                    NomeLivro = novoEmprestimo.Livro?.Titulo,
+                    DataRetirada = novoEmprestimo.DataRetirada,
+                    DataDevolucao = novoEmprestimo.DataDevolucao,
+                    Entregue = novoEmprestimo.Entregue,
+                    ValorMulta = novoEmprestimo.ValorMulta
+                };
+
+                return Results.Created($"/emprestimos/{dto.Id}", dto);
             });
 
             app.MapGet("/emprestimos/{id}", async (int id, EmprestimoRepository repo) =>
@@ -150,7 +167,18 @@ namespace LaboratorioRestApi
                 
                 var emprestimoFechado = await repo.FecharEmprestimoAsync(id);
                 if (emprestimoFechado == null) return Results.NotFound();
-                return Results.Ok(emprestimoFechado);
+
+                var dto = new EmprestimoDTO
+                {
+                    Id = emprestimoFechado.Id,
+                    LivroId = emprestimoFechado.LivroId,
+                    NomeLivro = emprestimoFechado.Livro?.Titulo,
+                    DataRetirada = emprestimoFechado.DataRetirada,
+                    DataDevolucao = emprestimoFechado.DataDevolucao,
+                    Entregue = emprestimoFechado.Entregue,
+                    ValorMulta = emprestimoFechado.ValorMulta
+                };
+                return Results.Ok(dto);
             });
 
 

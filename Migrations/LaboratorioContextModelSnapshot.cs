@@ -56,6 +56,9 @@ namespace LaboratorioRestApi.Migrations
                     b.Property<int>("LivroId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<decimal>("ValorMulta")
+                        .HasColumnType("TEXT");
+
                     b.HasKey("Id");
 
                     b.HasIndex("LivroId");
@@ -70,6 +73,12 @@ namespace LaboratorioRestApi.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("AutorId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("Disponivel")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("EmprestimoId")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Titulo")
